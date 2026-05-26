@@ -21,6 +21,11 @@ out/
 .env.local
 .env.*.local
 
+# Secrets — NEVER commit
+scripts/google_credentials.json
+scripts/google_token.json
+services/coordinator/.env
+
 # OS
 .DS_Store
 Thumbs.db
