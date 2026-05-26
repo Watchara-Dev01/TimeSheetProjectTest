@@ -1,0 +1,36 @@
+# AWS ALB Ingress — requires aws-load-balancer-controller
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: timecanvas-ingress
+  namespace: timecanvas
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /v1
+            pathType: Prefix
+            backend:
+              service:
+                name: timecanvas-api
+                port:
+                  number: 80
+          - path: /healthz
+            pathType: Exact
+            backend:
+              service:
+                name: timecanvas-api
+                port:
+                  number: 80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: timecanvas-web
+                port:
+                  number: 80

@@ -1,0 +1,11 @@
+{
+  "name": "@timecanvas/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared OpenAPI and SSE event schemas",
+  "main": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'no lint configured yet'"
+  }
+}

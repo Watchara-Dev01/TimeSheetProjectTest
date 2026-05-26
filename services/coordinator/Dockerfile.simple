@@ -1,0 +1,20 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install dependencies
+RUN pip install --no-cache-dir \
+    fastapi \
+    uvicorn \
+    pydantic \
+    google-api-python-client \
+    google-auth \
+    google-auth-oauthlib
+
+# Copy source
+COPY . /app/services/coordinator/
+COPY ../../scripts/google_token.json /app/scripts/google_token.json
+
+EXPOSE 8000
+
+CMD ["uvicorn", "services.coordinator.run_simple:app", "--host", "0.0.0.0", "--port", "8000"]

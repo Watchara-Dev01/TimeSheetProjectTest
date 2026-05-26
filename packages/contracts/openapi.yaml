@@ -1,0 +1,251 @@
+openapi: 3.1.0
+info:
+  title: TimeCanvas Coordinator API
+  version: 0.1.0
+  description: Multi-agent orchestration API with HITL state machine
+
+servers:
+  - url: http://localhost:8000
+    description: Local development
+  - url: https://api.dev.timecanvas.example.com
+    description: Dev environment
+
+paths:
+  /v1/drafts:
+    get:
+      operationId: listDrafts
+      summary: List today's drafts for the authenticated user
+      tags: [Drafts]
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending_review, confirmed, discarded]
+      responses:
+        "200":
+          description: List of drafts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  drafts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Draft"
+                  count:
+                    type: integer
+
+  /v1/drafts/{draftId}/confirm:
+    post:
+      operationId: confirmDraft
+      summary: Confirm a draft — creates an Entry
+      tags: [Drafts]
+      parameters:
+        - name: draftId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      headers:
+        Idempotency-Key:
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entry"
+        "409":
+          description: Already confirmed (idempotent replay)
+
+  /v1/drafts/{draftId}/edit:
+    post:
+      operationId: editDraft
+      summary: Edit a draft before confirmation
+      tags: [Drafts]
+      parameters:
+        - name: draftId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftEditRequest"
+      responses:
+        "200":
+          description: Draft updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Draft"
+
+  /v1/drafts/{draftId}/discard:
+    post:
+      operationId: discardDraft
+      summary: Discard a draft
+      tags: [Drafts]
+      parameters:
+        - name: draftId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Draft discarded
+
+  /v1/ingestion/refresh:
+    post:
+      operationId: manualRefresh
+      summary: Trigger manual ingestion from all connected sources
+      tags: [Ingestion]
+      responses:
+        "202":
+          description: Ingestion started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  correlationId:
+                    type: string
+
+  /v1/agent/stream:
+    get:
+      operationId: agentStream
+      summary: SSE stream for agent progress events
+      tags: [Agent]
+      responses:
+        "200":
+          description: Server-Sent Events stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+components:
+  schemas:
+    Draft:
+      type: object
+      required: [id, userId, projectId, activityDate, durationMinutes, description, auditStatus, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        projectName:
+          type: string
+        activityDate:
+          type: string
+          format: date
+        durationMinutes:
+          type: integer
+        description:
+          type: string
+        auditStatus:
+          type: string
+          enum: [pending, clean, flagged]
+        auditFlags:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditFlag"
+        status:
+          type: string
+          enum: [pending_review, confirmed, discarded]
+        createdAt:
+          type: string
+          format: date-time
+
+    AuditFlag:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [sow_overrun, category_mismatch, anomaly_daily_hours, anomaly_duplicate, anomaly_weekend, anomaly_gap]
+        detail:
+          type: string
+        suggestedOptions:
+          type: array
+          items:
+            type: string
+
+    Entry:
+      type: object
+      required: [id, draftId, userId, projectId, activityDate, durationMinutes, description, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        draftId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        activityDate:
+          type: string
+          format: date
+        durationMinutes:
+          type: integer
+        description:
+          type: string
+        status:
+          type: string
+          enum: [confirmed, approved, rejected, finalized]
+        confirmedAt:
+          type: string
+          format: date-time
+
+    DraftEditRequest:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        durationMinutes:
+          type: integer
+          minimum: 1
+        description:
+          type: string
+          minLength: 1
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - bearerAuth: []

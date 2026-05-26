@@ -1,0 +1,27 @@
+[project]
+name = "timecanvas-admin"
+version = "0.1.0"
+description = "Django Admin console — master data CSV import, audit log viewer"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.0,<6.0",
+    "django-import-export>=4.0,<5.0",
+    "psycopg2-binary>=2.9,<3.0",
+    "django-allauth>=0.61",
+    "gunicorn>=21.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-django>=4.8",
+    "ruff>=0.3",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120

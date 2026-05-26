@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: timecanvas-web
+  namespace: timecanvas
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: timecanvas-web
+  template:
+    metadata:
+      labels:
+        app: timecanvas-web
+    spec:
+      containers:
+        - name: web
+          image: <ACCOUNT_ID>.dkr.ecr.ap-southeast-1.amazonaws.com/timecanvas-web:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://timecanvas-api.timecanvas.svc.cluster.local"
+          resources:
+            requests:
+              cpu: 128m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: timecanvas-web
+  namespace: timecanvas
+spec:
+  selector:
+    app: timecanvas-web
+  ports:
+    - port: 80
+      targetPort: 3000
+  type: ClusterIP

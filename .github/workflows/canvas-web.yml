@@ -1,0 +1,75 @@
+name: Canvas Web App
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/canvas-web/**"
+      - "packages/contracts/**"
+  pull_request:
+    paths:
+      - "apps/canvas-web/**"
+      - "packages/contracts/**"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm --filter canvas-web lint
+
+      - name: Type Check
+        run: pnpm --filter canvas-web typecheck
+
+      - name: Test
+        run: pnpm --filter canvas-web test
+
+      - name: Build
+        run: pnpm --filter canvas-web build
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-1
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter canvas-web build
+
+      - name: Deploy to S3 + invalidate CloudFront
+        run: |
+          aws s3 sync apps/canvas-web/out s3://tc-web-dev --delete
+          aws cloudfront create-invalidation --distribution-id ${{ vars.CF_DISTRIBUTION_ID }} --paths "/*"

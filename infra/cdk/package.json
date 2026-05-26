@@ -1,0 +1,22 @@
+{
+  "name": "@timecanvas/infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AWS CDK infrastructure stacks",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "cdk": "cdk",
+    "synth": "cdk synth",
+    "deploy": "cdk deploy",
+    "diff": "cdk diff"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.130.0",
+    "constructs": "^10.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "aws-cdk": "^2.130.0"
+  }
+}
